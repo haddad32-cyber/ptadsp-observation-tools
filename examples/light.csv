@@ -1,0 +1,10 @@
+time_utc,stream,metric,value,unit,quality
+2030-04-01T12:00:00Z,demo-east,illuminance,200,lux,ok
+2030-04-01T12:00:00Z,demo-west,illuminance,200,lux,ok
+2030-04-01T12:00:10Z,demo-east,illuminance,203,lux,ok
+2030-04-01T12:00:10Z,demo-west,illuminance,203,lux,ok
+2030-04-01T12:00:20Z,demo-east,illuminance,206,lux,ok
+2030-04-01T12:00:30Z,demo-east,illuminance,209,lux,suspect
+2030-04-01T12:00:30Z,demo-west,illuminance,209,lux,ok
+2030-04-01T12:00:40Z,demo-east,illuminance,212,lux,ok
+2030-04-01T12:00:40Z,demo-west,illuminance,212,lux,ok

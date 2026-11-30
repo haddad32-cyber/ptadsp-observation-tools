@@ -1,0 +1,9 @@
+{"time_utc": "2030-04-01T12:00:00Z", "stream": "demo-east", "metric": "illuminance", "value": 200, "unit": "lux", "quality": "ok"}
+{"time_utc": "2030-04-01T12:00:00Z", "stream": "demo-west", "metric": "illuminance", "value": 200, "unit": "lux", "quality": "ok"}
+{"time_utc": "2030-04-01T12:00:10Z", "stream": "demo-east", "metric": "illuminance", "value": 203, "unit": "lux", "quality": "ok"}
+{"time_utc": "2030-04-01T12:00:10Z", "stream": "demo-west", "metric": "illuminance", "value": 203, "unit": "lux", "quality": "ok"}
+{"time_utc": "2030-04-01T12:00:20Z", "stream": "demo-east", "metric": "illuminance", "value": 206, "unit": "lux", "quality": "ok"}
+{"time_utc": "2030-04-01T12:00:30Z", "stream": "demo-east", "metric": "illuminance", "value": 209, "unit": "lux", "quality": "suspect"}
+{"time_utc": "2030-04-01T12:00:30Z", "stream": "demo-west", "metric": "illuminance", "value": 209, "unit": "lux", "quality": "ok"}
+{"time_utc": "2030-04-01T12:00:40Z", "stream": "demo-east", "metric": "illuminance", "value": 212, "unit": "lux", "quality": "ok"}
+{"time_utc": "2030-04-01T12:00:40Z", "stream": "demo-west", "metric": "illuminance", "value": 212, "unit": "lux", "quality": "ok"}
