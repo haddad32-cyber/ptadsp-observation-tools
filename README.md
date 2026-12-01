@@ -17,7 +17,7 @@ The sample has nine fictional illuminance measurements. The east instrument supp
 
 ## Observation contract
 
-Use exactly these six fields. Each nonempty JSONL file contains one object per line. A CSV file has a single header, in any column order. Both formats accept UTF-8 and an optional byte-order mark.
+Use exactly these six fields. Each nonempty JSONL file contains one object per line; blank or whitespace-only lines are skipped, and error messages keep the original line numbers. A CSV file has a single header, in any column order. Both formats accept UTF-8 and an optional byte-order mark.
 
 | Field | Meaning |
 | --- | --- |
