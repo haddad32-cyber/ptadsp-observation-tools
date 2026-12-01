@@ -49,6 +49,34 @@ class CommandLineTests(unittest.TestCase):
                 reports.append(report)
         self.assertEqual(*reports)
 
+    def test_barn_example_reports_gap_and_suspect_reading(self):
+        reports = []
+        for name in ("barn.csv", "barn.jsonl"):
+            with self.subTest(example=name):
+                result = run("check", EXAMPLES / name, "--cadence-seconds", 60)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                report = json.loads(result.stdout)
+                self.assertReportShape(report)
+                self.assertEqual(report["rows"], 54)
+                found = {(g["stream"], g["metric"]): (g["missing"], g["suspect"], g["coverage_percent"])
+                         for g in report["series"]}
+                self.assertEqual(found, {
+                    ("pen-1", "temperature_c"): (0, 1, 100),
+                    ("pen-1", "relative_humidity_pct"): (0, 0, 100),
+                    ("pen-2", "temperature_c"): (3, 0, 80),
+                    ("pen-2", "relative_humidity_pct"): (3, 0, 80),
+                })
+                reports.append(report)
+        self.assertEqual(*reports)
+
+    def test_barn_example_fails_strict_policy(self):
+        result = run("check", EXAMPLES / "barn.csv", "--cadence-seconds", 60,
+                     "--policy", "min-coverage=95,max-suspect=0")
+        self.assertEqual(result.returncode, 3)
+        self.assertEqual(result.stderr.count("policy breach"), 3)
+        self.assertIn("pen-2/temperature_c min-coverage", result.stderr)
+        self.assertIn("pen-1/temperature_c max-suspect", result.stderr)
+
     def test_demo_then_check_round_trip(self):
         for suffix in ("csv", "jsonl"):
             with self.subTest(suffix=suffix):
