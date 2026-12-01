@@ -34,7 +34,23 @@ Stream, metric and unit labels start with an ASCII letter and may contain letter
 
 The first observed timestamp anchors the sampling grid for each pair. Subsequent timestamps must land on this grid. The tool counts whole missing slots between successive records. Coverage is the percentage of expected slots containing a record from the first through the last timestamp, inclusive. A suspect record contributes to coverage and to the suspect count. A completely silent stream and missing time outside a series' observed span require an independent schedule to detect.
 
-The `check` command prints a JSON report on success. The CLI returns 0 for valid input, 1 for validation or file errors, and 2 for invalid command syntax. Missing slots or suspect rows are reportable conditions in a valid batch. Consumers can apply their own policy to the summary. The checker performs no network access and retains one accumulator per stream/metric pair.
+The `check` command prints a JSON report on success. The CLI returns 0 for valid input, 1 for validation or file errors, 2 for invalid command syntax, and 3 when a `--policy` is breached. Without `--policy`, missing slots or suspect rows are reportable conditions in a valid batch and the exit code stays 0. The checker performs no network access and retains one accumulator per stream/metric pair.
+
+## Quality policy for CI
+
+Add `--policy` to make `check` fail when any stream/metric series falls short of your thresholds:
+
+```sh
+python observation_qa.py check examples/light.csv --cadence-seconds 10 --policy min-coverage=95,max-suspect=0
+```
+
+| Rule | Fails a series when |
+| --- | --- |
+| `min-coverage=PERCENT` | `coverage_percent` is below PERCENT (0 to 100). |
+| `max-missing=COUNT` | `missing` slots exceed COUNT. |
+| `max-suspect=COUNT` | `suspect` rows exceed COUNT. |
+
+Separate rules with commas or repeat `--policy`; each rule may appear once. The report gains a `policy` object with the `rules`, a `passed` flag and one `breaches` entry (stream, metric, rule, limit, actual) per failing series and rule. Each breach is also printed to stderr, and the command exits with 3. The sample above exits with 3 because `demo-east` has one suspect row and `demo-west` has 80% coverage. An unknown rule or out-of-range value is a syntax error (exit 2), and an invalid batch still exits with 1, so a CI step can tell a bad file from a quality shortfall. Reports without `--policy` are unchanged.
 
 ## Contributing and license
 
