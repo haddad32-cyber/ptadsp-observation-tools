@@ -2,6 +2,24 @@
 
 A small, offline tool for checking timestamped measurements from instruments or simulators. Give it a CSV or JSONL batch and its expected sampling cadence. It validates the records and reports completeness and quality flags for each stream and metric.
 
+## What PTADSP is and who this is for
+
+<!-- TODO(maintainer): confirm what PTADSP stands for and replace this note. -->
+> **To be confirmed:** PTADSP is the name of the wider project these tools belong to. Its full expansion has not been written down here yet.
+
+This repository holds the observation-checking part of that work. It is for people who collect readings from sensors, field instruments or simulations and want a quick, repeatable answer to three questions before they use a batch: is the file well formed, which time slots are missing, and how many readings did the source itself flag as suspect. It runs on a laptop with plain Python, needs no network or accounts, and prints a JSON report that a script or a person can read.
+
+## Install
+
+Install from a clone to get the `observation-qa` command:
+
+```sh
+python -m pip install .
+observation-qa check examples/light.csv --cadence-seconds 10
+```
+
+You can also run the script directly without installing, as shown below.
+
 ## First run
 
 Use Python 3.10 or later. The tool uses the standard library.
