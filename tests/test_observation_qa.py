@@ -1,9 +1,11 @@
+import contextlib
+import io
 import json
 from pathlib import Path
 import tempfile
 import unittest
 
-from observation_qa import BatchError, demo, summarize
+from observation_qa import POLICY_EXIT, BatchError, demo, main, summarize
 
 
 class ObservationTests(unittest.TestCase):
@@ -91,6 +93,64 @@ class ObservationTests(unittest.TestCase):
     def test_explicit_positive_cadence(self):
         with self.assertRaisesRegex(BatchError, "positive integer"):
             summarize(self.root/"unused.csv", 0)
+
+
+class PolicyTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = Path(folder.name) / "sample.csv"
+        demo(self.path)
+
+    def run_check(self, *policy):
+        out, err = io.StringIO(), io.StringIO()
+        args = ["check", str(self.path), "--cadence-seconds", "10"]
+        for rules in policy:
+            args += ["--policy", rules]
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                code = main(args)
+            except SystemExit as exit_:
+                code = exit_.code
+        return code, out.getvalue(), err.getvalue()
+
+    def test_without_policy_report_is_unchanged(self):
+        code, out, _ = self.run_check()
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out), summarize(self.path, 10))
+
+    def test_passing_policy_returns_zero(self):
+        code, out, err = self.run_check("min-coverage=80,max-suspect=1", "max-missing=1")
+        self.assertEqual(code, 0)
+        policy = json.loads(out)["policy"]
+        self.assertTrue(policy["passed"])
+        self.assertEqual(policy["rules"], {"min-coverage": 80, "max-suspect": 1, "max-missing": 1})
+        self.assertEqual(err, "")
+
+    def test_breaches_return_policy_exit_and_list_each_series(self):
+        code, out, err = self.run_check("min-coverage=90,max-suspect=0,max-missing=0")
+        self.assertEqual(code, POLICY_EXIT)
+        report = json.loads(out)
+        self.assertFalse(report["policy"]["passed"])
+        found = {(b["stream"], b["rule"], b["actual"]) for b in report["policy"]["breaches"]}
+        self.assertEqual(found, {("demo-east", "max-suspect", 1), ("demo-west", "min-coverage", 80.0),
+                                 ("demo-west", "max-missing", 1)})
+        self.assertEqual(err.count("policy breach"), 3)
+
+    def test_invalid_policy_is_a_usage_error(self):
+        for rules in (("bogus=1",), ("min-coverage",), ("max-suspect=1.5",), ("min-coverage=101",),
+                      ("max-missing=-1",), ("min-coverage=nan",), ("max-suspect=0,max-suspect=1",),
+                      ("max-suspect=0", "max-suspect=1")):
+            with self.subTest(rules=rules):
+                code, out, err = self.run_check(*rules)
+                self.assertEqual(code, 2)
+                self.assertEqual(out, "")
+                self.assertIn("--policy", err)
+
+    def test_invalid_batch_still_returns_one(self):
+        self.path.write_text("", encoding="utf-8")
+        code, _, _ = self.run_check("max-suspect=0")
+        self.assertEqual(code, 1)
 
 
 if __name__ == "__main__":

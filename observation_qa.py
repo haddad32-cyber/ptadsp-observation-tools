@@ -19,6 +19,47 @@ class BatchError(ValueError):
     """A row breaks the documented observation contract."""
 
 
+POLICY_EXIT = 3
+POLICY_RULES = {
+    # name: (report field, parser, breached when)
+    "min-coverage": ("coverage_percent", float, lambda actual, limit: actual < limit),
+    "max-missing": ("missing", int, lambda actual, limit: actual > limit),
+    "max-suspect": ("suspect", int, lambda actual, limit: actual > limit),
+}
+
+
+def policy_rules(text):
+    """Parse comma-separated NAME=VALUE rules such as 'min-coverage=95,max-suspect=0'."""
+    rules = {}
+    for item in text.split(","):
+        name, sep, raw = item.strip().partition("=")
+        if not sep or name not in POLICY_RULES:
+            raise argparse.ArgumentTypeError(
+                f"expected NAME=VALUE with NAME one of {', '.join(POLICY_RULES)}: {item.strip()!r}")
+        try:
+            limit = POLICY_RULES[name][1](raw.strip())
+        except ValueError:
+            raise argparse.ArgumentTypeError(f"invalid value for {name}: {raw.strip()!r}") from None
+        if not math.isfinite(limit) or limit < 0 or (name == "min-coverage" and limit > 100):
+            raise argparse.ArgumentTypeError(f"out-of-range value for {name}: {raw.strip()!r}")
+        if name in rules:
+            raise argparse.ArgumentTypeError(f"policy rule {name} given twice")
+        rules[name] = limit
+    return rules
+
+
+def evaluate(report, rules):
+    """Check every series against the rules and list each breach."""
+    breaches = []
+    for group in report["series"]:
+        for name, limit in rules.items():
+            field, _, breached = POLICY_RULES[name]
+            if breached(group[field], limit):
+                breaches.append(dict(stream=group["stream"], metric=group["metric"],
+                                     rule=name, limit=limit, actual=group[field]))
+    return dict(rules=rules, passed=not breaches, breaches=breaches)
+
+
 @dataclass
 class Series:
     first: datetime
@@ -155,12 +196,29 @@ def main(args=None):
     check = commands.add_parser("check", help="validate a batch and print a JSON summary")
     check.add_argument("file", type=Path)
     check.add_argument("--cadence-seconds", type=int, required=True)
+    check.add_argument("--policy", type=policy_rules, action="append", metavar="RULES",
+                       help="fail with exit code 3 when any series breaches a rule; "
+                            "RULES is NAME=VALUE[,...] with NAME one of " + ", ".join(POLICY_RULES))
     generate = commands.add_parser("demo", help="create a new synthetic .csv or .jsonl file")
     generate.add_argument("file", type=Path)
     options = parser.parse_args(args)
+    rules = {}
+    for group in getattr(options, "policy", None) or ():
+        for name in group:
+            if name in rules:
+                check.error(f"argument --policy: policy rule {name} given twice")
+        rules.update(group)
     try:
         if options.command == "check":
-            print(json.dumps(summarize(options.file, options.cadence_seconds), indent=2))
+            report = summarize(options.file, options.cadence_seconds)
+            if rules:
+                report["policy"] = evaluate(report, rules)
+            print(json.dumps(report, indent=2))
+            if rules and not report["policy"]["passed"]:
+                for breach in report["policy"]["breaches"]:
+                    print("policy breach: {stream}/{metric} {rule}={limit} (actual {actual})".format(**breach),
+                          file=sys.stderr)
+                return POLICY_EXIT
         else:
             if options.file.suffix.lower() not in (".csv", ".jsonl"):
                 raise BatchError("demo output requires a .csv or .jsonl file")
