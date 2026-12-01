@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ptadsp-observation-tools"
+version = "0.1.0"
+description = "Offline checks for timestamped sensor and simulator readings: gaps, suspect values and coverage."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = []
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+]
+
+[project.urls]
+Source = "https://github.com/haddad32-cyber/ptadsp-observation-tools"
+
+[project.scripts]
+observation-qa = "observation_qa:main"
+
+[tool.setuptools]
+py-modules = ["observation_qa"]
