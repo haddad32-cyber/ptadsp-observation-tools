@@ -48,6 +48,8 @@ def records(path):
                 yield reader.line_num, row
         elif path.suffix.lower() == ".jsonl":
             for line_num, line in enumerate(source, 1):
+                if not line.strip():
+                    continue
                 try:
                     row = json.loads(line, object_pairs_hook=unfold)
                 except ValueError as err:

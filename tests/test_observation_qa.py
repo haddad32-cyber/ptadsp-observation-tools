@@ -69,6 +69,25 @@ class ObservationTests(unittest.TestCase):
         with self.assertRaisesRegex(BatchError, "no observations"):
             summarize(path, 10)
 
+    def test_blank_jsonl_lines_are_skipped(self):
+        path = self.root / "demo.jsonl"
+        demo(path)
+        expected = summarize(path, 10)
+        lines = path.read_text(encoding="utf-8").splitlines()
+        path.write_text("\n" + "\n\n".join(lines) + "\n \t\n", encoding="utf-8")
+        self.assertEqual(summarize(path, 10), expected)
+
+    def test_blank_lines_keep_original_line_numbers(self):
+        path = self.root / "bad.jsonl"
+        demo(path)
+        first = path.read_text(encoding="utf-8").splitlines()[0]
+        path.write_text(first + "\n\n\nnot json\n", encoding="utf-8")
+        with self.assertRaisesRegex(BatchError, "line 4"):
+            summarize(path, 10)
+        path.write_text("\n  \n\n", encoding="utf-8")
+        with self.assertRaisesRegex(BatchError, "no observations"):
+            summarize(path, 10)
+
     def test_explicit_positive_cadence(self):
         with self.assertRaisesRegex(BatchError, "positive integer"):
             summarize(self.root/"unused.csv", 0)
