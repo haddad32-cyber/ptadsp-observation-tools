@@ -8,13 +8,29 @@ PTADSP is the **Precision Transboundary Animal Disease Surveillance Platform**. 
 
 This repository holds a small, self-contained piece of that work: a checker for those readings. It is for people who collect timestamped measurements and want a quick, repeatable answer to three questions before they use a batch: is the file well formed, which time slots are missing, and how many readings did the source itself flag as suspect. It runs on a laptop with plain Python, needs no network or accounts, and prints a JSON report that a script or a person can read. It checks data quality only; it does not detect or diagnose disease.
 
+## Barn example
+
+[`examples/barn.csv`](examples/barn.csv) (and the same rows in [`barn.jsonl`](examples/barn.jsonl)) holds 15 fictional minutes from two PTADSP pen nodes on a summer morning. Like the real node, each pen reports `temperature_c` and `relative_humidity_pct` once a minute, so the cadence is 60 seconds:
+
+```sh
+python observation_qa.py check examples/barn.csv --cadence-seconds 60
+python observation_qa.py check examples/barn.csv --cadence-seconds 60 --policy min-coverage=95,max-suspect=0
+```
+
+The report shows two problems a farm would want to know about before trusting the data:
+
+- **pen-2 went quiet for three minutes** (09:05 to 09:07): 12 of 15 minutes, 80% coverage, for both readings. On the node a missing minute resets the 45-minute advisory clock, so a gap like this can delay an alert.
+- **pen-1 has one suspect temperature** at 09:09: 47.5 °C in the middle of readings near 32 °C, as when sun falls on the sensor. The node marked it suspect; it still counts toward coverage.
+
+The second command applies a strict policy and exits with 3, listing all three breaches. The pen labels and readings are made up; no farm data is included.
+
 ## Install
 
 Install from a clone to get the `observation-qa` command:
 
 ```sh
 python -m pip install .
-observation-qa check examples/light.csv --cadence-seconds 10
+observation-qa check examples/barn.csv --cadence-seconds 60
 ```
 
 You can also run the script directly without installing, as shown below.
@@ -30,7 +46,7 @@ python observation_qa.py check my-example.jsonl --cadence-seconds 10
 python -m unittest discover -s tests -v
 ```
 
-The sample has nine fictional illuminance measurements. The east instrument supplies all five slots and marks one value suspect. The west instrument supplies four of five slots, for 80% coverage. The generator creates a new output file and refuses to overwrite an existing file.
+The smallest sample, `light.csv`, has nine fictional illuminance measurements. The east instrument supplies all five slots and marks one value suspect. The west instrument supplies four of five slots, for 80% coverage. The generator creates a new output file and refuses to overwrite an existing file.
 
 ## Observation contract
 
