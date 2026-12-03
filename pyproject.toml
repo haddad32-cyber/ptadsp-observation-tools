@@ -17,7 +17,7 @@ classifiers = [
 ]
 
 [project.urls]
-Source = "https://github.com/haddad32-cyber/ptadsp-observation-tools"
+Source = "https://github.com/oasisagritech/ptadsp-observation-tools"
 
 [project.scripts]
 observation-qa = "observation_qa:main"
