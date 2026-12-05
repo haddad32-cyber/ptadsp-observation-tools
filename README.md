@@ -1,4 +1,6 @@
-# Observation QA
+# HerdWatch (PTADSP Observation Tools)
+
+Observation QA is the checker inside this repository.
 
 A small, offline tool for checking timestamped measurements from instruments or simulators. Give it a CSV or JSONL batch and its expected sampling cadence. It validates the records and reports completeness and quality flags for each stream and metric.
 
